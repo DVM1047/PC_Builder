@@ -142,59 +142,69 @@ export interface Verdict {
   text: string;
 }
 
-/** Compatibility hint shown on each option row, relative to current picks. */
+/** PSU verdict for a hypothetical build, matching the thresholds in analyze(). */
+function psuVerdict(sel: SelectionState): Verdict | null {
+  const draw = powerDraw(sel);
+  if (!sel.psu || !draw) return null;
+  const cap = sel.psu.capacity ?? 0;
+  if (cap < draw) return { level: "error", text: `${cap}W PSU < ~${draw}W load` };
+  if (cap < recommendedPsu(draw)) return { level: "warn", text: `${cap}W PSU — tight` };
+  return null;
+}
+
+/**
+ * Compatibility hint shown on each option row, relative to current picks.
+ * Every conflict is checked before reporting a match, so a row never shows
+ * "ok" for a part that analyze() would then flag as an error.
+ */
 export function verdictFor(sel: SelectionState, part: Part): Verdict | null {
+  const { cpu, motherboard, memory, cooler, case: pcCase } = sel;
+
   switch (part.category) {
     case "cpu": {
-      if (sel.motherboard && sel.motherboard.socket !== part.socket)
-        return { level: "error", text: `${part.socket} ✕ board is ${sel.motherboard.socket}` };
-      if (sel.motherboard) return { level: "ok", text: `${part.socket} matches board` };
-      if (sel.cooler && part.socket && !sel.cooler.socketSupport?.includes(part.socket))
-        return { level: "warn", text: `${part.socket} ✗ cooler` };
+      if (motherboard && motherboard.socket !== part.socket)
+        return { level: "error", text: `${part.socket} ✕ board is ${motherboard.socket}` };
+      if (cooler && part.socket && !cooler.socketSupport?.includes(part.socket))
+        return { level: "error", text: `${part.socket} ✕ no cooler bracket` };
+      const power = psuVerdict({ ...sel, cpu: part });
+      if (power) return power;
+      if (motherboard) return { level: "ok", text: `${part.socket} matches board` };
       return null;
     }
     case "motherboard": {
-      if (sel.cpu && sel.cpu.socket !== part.socket)
-        return { level: "error", text: `${part.socket} ✕ CPU is ${sel.cpu.socket}` };
-      if (sel.memory && part.memType !== sel.memory.memType)
-        return { level: "error", text: `${part.memType} ✕ kit is ${sel.memory.memType}` };
-      if (sel.case && part.formFactor && !sel.case.caseSupport?.includes(part.formFactor))
-        return { level: "error", text: `${part.formFactor} ✗ case` };
-      if (sel.cpu) return { level: "ok", text: `${part.socket} matches CPU` };
+      if (cpu && cpu.socket !== part.socket)
+        return { level: "error", text: `${part.socket} ✕ CPU is ${cpu.socket}` };
+      if (memory && part.memType !== memory.memType)
+        return { level: "error", text: `${part.memType} ✕ kit is ${memory.memType}` };
+      if (pcCase && part.formFactor && !pcCase.caseSupport?.includes(part.formFactor))
+        return { level: "error", text: `${part.formFactor} ✕ won't fit cabinet` };
+      if (cpu) return { level: "ok", text: `${part.socket} matches CPU` };
       return null;
     }
     case "memory": {
-      if (sel.motherboard && sel.motherboard.memType !== part.memType)
-        return { level: "error", text: `${part.memType} ✕ board is ${sel.motherboard.memType}` };
-      if (sel.motherboard) return { level: "ok", text: `${part.memType} fits` };
-      return null;
+      if (!motherboard) return null;
+      if (motherboard.memType !== part.memType)
+        return { level: "error", text: `${part.memType} ✕ board is ${motherboard.memType}` };
+      return { level: "ok", text: `${part.memType} fits` };
     }
     case "cooler": {
-      if (sel.cpu && part.socketSupport && !part.socketSupport.includes(sel.cpu.socket!))
-        return { level: "error", text: `No ${sel.cpu.socket} bracket` };
-      if (sel.cpu) return { level: "ok", text: `Fits ${sel.cpu.socket}` };
-      return null;
+      if (!cpu) return null;
+      if (cpu.socket && !part.socketSupport?.includes(cpu.socket))
+        return { level: "error", text: `No ${cpu.socket} bracket` };
+      return { level: "ok", text: `Fits ${cpu.socket}` };
     }
     case "case": {
-      if (sel.motherboard && !part.caseSupport?.includes(sel.motherboard.formFactor!))
-        return { level: "error", text: `Won't fit ${sel.motherboard.formFactor}` };
-      if (sel.motherboard) return { level: "ok", text: `Fits ${sel.motherboard.formFactor}` };
-      return null;
+      if (!motherboard) return null;
+      if (motherboard.formFactor && !part.caseSupport?.includes(motherboard.formFactor))
+        return { level: "error", text: `Won't fit ${motherboard.formFactor}` };
+      return { level: "ok", text: `Fits ${motherboard.formFactor}` };
     }
     case "psu": {
-      const draw = powerDraw({ ...sel, psu: null });
-      if (!draw) return null;
-      const cap = part.capacity ?? 0;
-      if (cap < draw) return { level: "error", text: `${cap}W < ${draw}W load` };
-      if (cap < recommendedPsu(draw)) return { level: "warn", text: `${cap}W — tight` };
-      return { level: "ok", text: `${cap}W ✓ headroom` };
+      if (!powerDraw(sel)) return null;
+      return psuVerdict({ ...sel, psu: part }) ?? { level: "ok", text: `${part.capacity}W ✓ headroom` };
     }
-    case "gpu": {
-      const draw = powerDraw({ ...sel, gpu: part });
-      if (sel.psu && draw && (sel.psu.capacity ?? 0) < draw)
-        return { level: "error", text: `PSU too small for ~${draw}W` };
-      return null;
-    }
+    case "gpu":
+      return psuVerdict({ ...sel, gpu: part });
     default:
       return null;
   }

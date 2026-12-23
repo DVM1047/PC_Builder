@@ -1,21 +1,22 @@
 import { motion } from "framer-motion";
 import { ArrowDown, Gauge, IndianRupee, Layers, ShieldCheck } from "lucide-react";
+import { CATEGORIES, PARTS } from "../data/parts";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const STATS = [
-  { icon: Layers, label: "42 PARTS · 8 CATEGORIES" },
+  { icon: Layers, label: `${PARTS.length} PARTS · ${CATEGORIES.length} CATEGORIES` },
   { icon: ShieldCheck, label: "LIVE COMPATIBILITY" },
   { icon: Gauge, label: "FPS + WATTAGE MODELS" },
   { icon: IndianRupee, label: "INDIAN STREET PRICING" },
 ];
 
-function Line({ children, delay }: { children: React.ReactNode; delay: number }) {
+function Line({ children, delay, ready }: { children: React.ReactNode; delay: number; ready: boolean }) {
   return (
     <div className="overflow-hidden">
       <motion.div
         initial={{ y: "110%" }}
-        animate={{ y: 0 }}
+        animate={ready ? { y: 0 } : undefined}
         transition={{ delay, duration: 0.9, ease: EASE }}
       >
         {children}
@@ -24,7 +25,8 @@ function Line({ children, delay }: { children: React.ReactNode; delay: number })
   );
 }
 
-export default function Hero() {
+/** `ready` flips once the intro is gone, so skipping it never reveals an empty page. */
+export default function Hero({ ready }: { ready: boolean }) {
   return (
     <section id="top" className="relative overflow-hidden pt-[60px]">
       <div className="bg-blueprint absolute inset-0" />
@@ -41,8 +43,8 @@ export default function Hero() {
         <div>
           <motion.div
             initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 2.9, duration: 0.6 }}
+            animate={ready ? { opacity: 1, y: 0 } : undefined}
+            transition={{ delay: 0.1, duration: 0.6 }}
             className="mb-6 inline-flex items-center gap-2.5 rounded-full border border-line bg-panel/80 px-4 py-1.5"
           >
             <span className="h-1.5 w-1.5 animate-pulse-soft rounded-full bg-accent" />
@@ -52,21 +54,21 @@ export default function Hero() {
           </motion.div>
 
           <h1 className="font-display text-[clamp(3.2rem,9.5vw,7.6rem)] font-bold uppercase leading-[0.92] tracking-[-0.03em]">
-            <Line delay={2.95}>
+            <Line ready={ready} delay={0.15}>
               <span className="text-white">Spec it.</span>
             </Line>
-            <Line delay={3.08}>
+            <Line ready={ready} delay={0.28}>
               <span className="text-outline">Slot it.</span>
             </Line>
-            <Line delay={3.21}>
+            <Line ready={ready} delay={0.41}>
               <span className="text-accent">Boot it.</span>
             </Line>
           </h1>
 
           <motion.p
             initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 3.5, duration: 0.7, ease: EASE }}
+            animate={ready ? { opacity: 1, y: 0 } : undefined}
+            transition={{ delay: 0.7, duration: 0.7, ease: EASE }}
             className="mt-7 max-w-xl text-[15px] leading-relaxed text-mist sm:text-base"
           >
             Pick a CPU, GPU, motherboard and five more parts — the lab checks sockets,
@@ -77,8 +79,8 @@ export default function Hero() {
 
           <motion.div
             initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 3.65, duration: 0.7, ease: EASE }}
+            animate={ready ? { opacity: 1, y: 0 } : undefined}
+            transition={{ delay: 0.85, duration: 0.7, ease: EASE }}
             className="mt-9 flex flex-wrap items-center gap-3"
           >
             <a
@@ -98,8 +100,8 @@ export default function Hero() {
 
           <motion.div
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 3.9, duration: 0.8 }}
+            animate={ready ? { opacity: 1 } : undefined}
+            transition={{ delay: 1.1, duration: 0.8 }}
             className="mt-12 flex flex-wrap gap-x-7 gap-y-3"
           >
             {STATS.map((s) => (
@@ -114,8 +116,8 @@ export default function Hero() {
         {/* visual */}
         <motion.div
           initial={{ opacity: 0, scale: 0.94, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ delay: 3.4, duration: 1, ease: EASE }}
+          animate={ready ? { opacity: 1, scale: 1, y: 0 } : undefined}
+          transition={{ delay: 0.6, duration: 1, ease: EASE }}
           className="relative hidden lg:block"
         >
           <div className="animate-float relative">

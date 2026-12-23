@@ -61,7 +61,7 @@ export default function Footer() {
         </p>
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6 font-mono text-[9.5px] tracking-[0.18em] text-smoke">
-          <span>© 2025 RIGFORGE LABS · BUILT FOR PCMR INDIA</span>
+          <span>© {new Date().getFullYear()} RIGFORGE LABS · BUILT FOR PCMR INDIA</span>
           <span>SPEC · SLOT · BOOT</span>
         </div>
       </div>

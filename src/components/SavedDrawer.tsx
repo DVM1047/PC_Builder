@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bookmark, HardDriveDownload, Trash2, X } from "lucide-react";
 import { formatINR } from "../lib/engine";
@@ -25,6 +26,26 @@ export default function SavedDrawer({
   onLoad: (b: SavedBuild) => void;
   onDelete: (id: string) => void;
 }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
+  // move focus into the drawer, close on Escape, hand focus back afterwards
+  useEffect(() => {
+    if (!open) return;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCloseRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.getElementById("vault-trigger")?.focus({ preventScroll: true });
+    };
+  }, [open]);
+
   return (
     <AnimatePresence>
       {open && (
@@ -37,6 +58,9 @@ export default function SavedDrawer({
             className="fixed inset-0 z-[70] bg-ink/70 backdrop-blur-sm"
           />
           <motion.aside
+            role="dialog"
+            aria-modal="true"
+            aria-label="Build vault"
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
@@ -51,7 +75,9 @@ export default function SavedDrawer({
                 </span>
               </div>
               <button
+                ref={closeRef}
                 onClick={onClose}
+                aria-label="Close vault"
                 className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-mist transition-colors hover:border-white/25 hover:text-white"
               >
                 <X size={14} />
@@ -102,6 +128,7 @@ export default function SavedDrawer({
                         </button>
                         <button
                           onClick={() => onDelete(b.id)}
+                          aria-label={`Delete ${b.name}`}
                           className="flex h-8 w-9 items-center justify-center rounded-lg border border-line text-smoke transition-colors hover:border-danger/50 hover:text-danger"
                         >
                           <Trash2 size={12} />

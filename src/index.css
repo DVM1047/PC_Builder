@@ -12,7 +12,7 @@
   --color-hazard: #ffb224;
   --color-danger: #ff5151;
   --color-mist: #9aa3ad;
-  --color-smoke: #59626c;
+  --color-smoke: #818b96;
   --color-line: #ffffff14;
 
   --animate-marquee: marquee 32s linear infinite;
@@ -78,6 +78,17 @@ body {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #39414b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+  }
 }
 
 /* outlined display text */

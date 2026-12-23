@@ -17,7 +17,7 @@ const TONE = {
 
 export default function Toasts({ items }: { items: Toast[] }) {
   return (
-    <div className="pointer-events-none fixed bottom-5 right-5 z-[90] flex w-[320px] max-w-[calc(100vw-40px)] flex-col gap-2.5">
+    <div role="status" aria-live="polite" className="pointer-events-none fixed bottom-5 right-5 z-[90] flex w-[320px] max-w-[calc(100vw-40px)] flex-col gap-2.5">
       <AnimatePresence>
         {items.map((t) => {
           const tone = TONE[t.tone ?? "info"];
@@ -30,7 +30,7 @@ export default function Toasts({ items }: { items: Toast[] }) {
               animate={{ opacity: 1, x: 0, scale: 1 }}
               exit={{ opacity: 0, x: 40, scale: 0.96 }}
               transition={{ type: "spring", stiffness: 380, damping: 30 }}
-              className="pointer-events-auto relative overflow-hidden rounded-xl border border-line bg-panel-2/95 p-3.5 pl-4 shadow-2xl shadow-black/60 backdrop-blur-md"
+              className="relative overflow-hidden rounded-xl border border-line bg-panel-2/95 p-3.5 pl-4 shadow-2xl shadow-black/60 backdrop-blur-md"
             >
               <span className={`absolute inset-y-0 left-0 w-[3px] ${tone.bar}`} />
               <div className="flex items-start gap-3">

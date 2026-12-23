@@ -1,9 +1,10 @@
 import { motion } from "framer-motion";
 import { Cpu } from "lucide-react";
+import { PARTS } from "../data/parts";
 
 const LINES = [
   "rigforge bios v4.2.1 — POST check passed",
-  "component database ........ 42 parts · ₹ INR",
+  `component database ........ ${PARTS.length} parts · ₹ INR`,
   "compatibility engine .............. READY",
   "wattage + fps models ........ CALIBRATED",
   "initializing build lab .................",
