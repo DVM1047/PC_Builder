@@ -3,12 +3,14 @@ import { Bookmark, Cpu, RotateCcw } from "lucide-react";
 import AnimatedINR from "./AnimatedINR";
 
 export default function Nav({
+  ready,
   total,
   count,
   savedCount,
   onOpenSaved,
   onReset,
 }: {
+  ready: boolean;
   total: number;
   count: number;
   savedCount: number;
@@ -18,8 +20,8 @@ export default function Nav({
   return (
     <motion.header
       initial={{ y: -70, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ delay: 2.7, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+      animate={ready ? { y: 0, opacity: 1 } : undefined}
+      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
       className="fixed inset-x-0 top-0 z-[60] border-b border-line bg-ink/80 backdrop-blur-xl"
     >
       <div className="mx-auto flex h-[60px] max-w-[1400px] items-center justify-between px-4 sm:px-6">
@@ -53,9 +55,11 @@ export default function Nav({
             />
           </div>
           <button
+            id="vault-trigger"
             onClick={onOpenSaved}
             className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-panel text-mist transition-colors hover:border-white/25 hover:text-white"
             title="Saved builds"
+            aria-label={`Saved builds (${savedCount})`}
           >
             <Bookmark size={15} />
             {savedCount > 0 && (
@@ -68,6 +72,7 @@ export default function Nav({
             onClick={onReset}
             className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-panel text-mist transition-colors hover:border-danger/50 hover:text-danger"
             title="Clear workbench"
+            aria-label="Clear workbench"
           >
             <RotateCcw size={15} />
           </button>

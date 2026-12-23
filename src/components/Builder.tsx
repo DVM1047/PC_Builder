@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Check, ChevronDown, Plus, ShieldCheck, X, XCircle } from "lucide-react";
 import {
@@ -11,6 +11,9 @@ import {
 import { formatINR, verdictFor } from "../lib/engine";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+/** Accordion open/close time. */
+const PANEL_SECONDS = 0.45;
 
 const MAKER_COLOR: Record<string, string> = {
   Intel: "#2d8cff",
@@ -74,7 +77,7 @@ function OptionRow({
           className="absolute left-1 top-1 rounded px-1.5 py-0.5 font-mono text-[8px] font-bold tracking-[0.14em] text-white backdrop-blur-sm"
           style={{ background: `${MAKER_COLOR[part.maker] ?? "#3a4149"}d9` }}
         >
-          {part.maker.slice(0, 5).toUpperCase()}
+          {part.maker.split(" ")[0].toUpperCase()}
         </span>
       </div>
 
@@ -124,6 +127,7 @@ function OptionRow({
         <button
           onClick={onToggle}
           title={selected ? "Remove part" : "Add to build"}
+          aria-label={`${selected ? "Remove" : "Add"} ${part.maker} ${part.name}`}
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ${
             selected
               ? "rotate-0 border-accent bg-accent text-ink hover:bg-danger hover:border-danger hover:text-white"
@@ -164,16 +168,17 @@ function CategoryRow({
 
   return (
     <motion.div
+      id={`slot-${catKey}`}
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-40px" }}
       transition={{ duration: 0.55, ease: EASE }}
-      className={`overflow-hidden rounded-2xl border transition-colors duration-300 ${
+      className={`scroll-mt-20 overflow-hidden rounded-2xl border transition-colors duration-300 ${
         active ? "border-white/20 bg-panel" : "border-line bg-panel/70 hover:border-white/15"
       }`}
     >
       {/* header */}
-      <button onClick={onActivate} className="flex w-full items-center gap-4 px-4 py-4 text-left sm:px-5">
+      <button onClick={onActivate} aria-expanded={active} className="flex w-full items-center gap-4 px-4 py-4 text-left sm:px-5">
         <span className={`font-mono text-[11px] font-bold ${picked ? "text-accent" : "text-smoke"}`}>
           {cat.num}
         </span>
@@ -216,7 +221,7 @@ function CategoryRow({
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.45, ease: EASE }}
+            transition={{ duration: PANEL_SECONDS, ease: EASE }}
             className="overflow-hidden"
           >
             <div className="border-t border-line px-4 pb-4 pt-3.5 sm:px-5">
@@ -283,11 +288,32 @@ export default function Builder({
   onRemove,
 }: {
   sel: SelectionState;
-  activeCat: CategoryKey;
-  onActivate: (key: CategoryKey) => void;
+  activeCat: CategoryKey | null;
+  onActivate: (key: CategoryKey | null) => void;
   onSelect: (key: CategoryKey, part: Part) => void;
   onRemove: (key: CategoryKey) => void;
 }) {
+  // Collapsing a tall section above the one being opened shifts the page, which
+  // can leave the new section off-screen. Bring it back after the animation, but
+  // only for changes made in here (not presets, vault loads or a reset).
+  const follow = useRef(false);
+  useEffect(() => {
+    if (!follow.current) return;
+    follow.current = false;
+    if (!activeCat) return;
+    const t = setTimeout(() => {
+      const el = document.getElementById(`slot-${activeCat}`);
+      if (!el) return;
+      const { top } = el.getBoundingClientRect();
+      if (top < 60 || top > window.innerHeight * 0.7) el.scrollIntoView({ block: "start" });
+    }, PANEL_SECONDS * 1000 + 30);
+    return () => clearTimeout(t);
+  }, [activeCat]);
+  // picking a part in the last slot doesn't change activeCat — don't leave the flag armed
+  useEffect(() => {
+    follow.current = false;
+  });
+
   return (
     <div className="space-y-3">
       {CATEGORIES.map((c) => (
@@ -296,8 +322,14 @@ export default function Builder({
           catKey={c.key}
           sel={sel}
           active={activeCat === c.key}
-          onActivate={() => onActivate(c.key)}
-          onSelect={(part) => onSelect(c.key, part)}
+          onActivate={() => {
+            follow.current = true;
+            onActivate(activeCat === c.key ? null : c.key);
+          }}
+          onSelect={(part) => {
+            follow.current = true;
+            onSelect(c.key, part);
+          }}
           onRemove={() => onRemove(c.key)}
         />
       ))}

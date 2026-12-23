@@ -84,7 +84,7 @@ export default function BuildSheet({
   const maxFps = Math.max(240, ...p.games.map((g) => g.fps ?? 0));
 
   return (
-    <div className="space-y-4 lg:sticky lg:top-[84px]">
+    <div className="space-y-4 lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-104px)] lg:self-start lg:overflow-y-auto">
       <motion.div
         initial={{ opacity: 0, y: 24 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -225,7 +225,7 @@ export default function BuildSheet({
                 <span className="mt-px shrink-0">{CHECK_ICON[c.level]}</span>
                 <div className="min-w-0">
                   <p className="text-[12px] font-semibold leading-tight text-white">{c.label}</p>
-                  <p className="truncate font-mono text-[10px] text-smoke">{c.detail}</p>
+                  <p className="break-words font-mono text-[10px] text-smoke">{c.detail}</p>
                 </div>
               </div>
             ))}

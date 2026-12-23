@@ -139,7 +139,7 @@ export const PARTS: Part[] = [
   {
     id: "i7-14700k", category: "cpu", maker: "Intel", name: "Core i7-14700K",
     price: 38950, tier: 8, image: IMG.cpu, socket: "LGA1700", watt: 219,
-    blurb: "20 threads of entropy for creators who also frag.",
+    blurb: "20 cores of entropy for creators who also frag.",
     stats: [["Cores / Threads", "8P+12E / 28T"], ["Boost", "5.6 GHz"], ["Socket", "LGA1700"], ["TDP", "219 W"]],
   },
   {
@@ -484,18 +484,12 @@ export const PRESETS: Preset[] = [
   },
 ];
 
-export const presetSelection = (p: Preset): SelectionState => {
+export const selectionFromIds = (ids: Partial<Record<CategoryKey, string>>): SelectionState => {
   const sel = emptySelection();
-  (Object.keys(p.ids) as CategoryKey[]).forEach((k) => {
-    sel[k] = PARTS.find((part) => part.id === p.ids[k]) ?? null;
+  CATEGORIES.forEach(({ key }) => {
+    sel[key] = PARTS.find((part) => part.category === key && part.id === ids[key]) ?? null;
   });
   return sel;
 };
 
-export const selectionFromIds = (ids: Partial<Record<CategoryKey, string>>): SelectionState => {
-  const sel = emptySelection();
-  (Object.keys(ids) as CategoryKey[]).forEach((k) => {
-    sel[k] = PARTS.find((part) => part.id === ids[k]) ?? null;
-  });
-  return sel;
-};
+export const presetSelection = (p: Preset): SelectionState => selectionFromIds(p.ids);
